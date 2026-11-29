@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -8,49 +8,57 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Forge3D Studio" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <title>Forge3D Studio</title>
   <style>
-    body {
-      margin: 0; height: 100dvh; background: #0b0b0e; color: #f4f4f6;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px;
-    }
-    img { width: 76px; height: 76px; border-radius: 18px; box-shadow: 0 10px 30px rgba(250,204,21,0.25); }
-    .msg { font-size: 14px; color: #8e909e; }
-    .btn {
-      display: none; padding: 11px 20px; border-radius: 12px; border: none;
-      background: linear-gradient(135deg, #fde047, #f59e0b); color: #09090b; font-weight: 700; font-size: 14px; cursor: pointer;
-    }
+    body { margin:0; height:100dvh; background:#0b0b0e; color:#f4f4f6; font-family:-apple-system,BlinkMacSystemFont,sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+    .ring { width:34px; height:34px; border-radius:50%; border:3px solid rgba(250,204,21,0.2); border-top-color:#facc15; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .msg { font-size:14px; color:#a1a1aa; max-width:300px; line-height:1.5; }
+    button { display:none; background:#facc15; color:#09090b; border:none; padding:10px 20px; border-radius:10px; font-weight:700; font-size:14px; cursor:pointer; }
   </style>
 </head>
 <body>
-  <img src="icon-192.png" alt="Forge3D" />
+  <div class="ring"></div>
   <div style="font-size:18px;font-weight:700;">Forge3D Studio</div>
   <div class="msg" id="msg">Connecting to your RTX 5080...</div>
-  <button class="btn" id="retryBtn" onclick="go()">Retry Connection</button>
+  <button id="retryBtn" onclick="connect()">Retry Connection</button>
   <script>
-    const BEACON = "https://gist.githubusercontent.com/redbanddev-creator/cc5f16d019388a6cfb805d347aad7909/raw/forge3d_endpoint.json";
-    async function go() {
-      const msg = document.getElementById("msg");
-      const btn = document.getElementById("retryBtn");
-      btn.style.display = "none";
-      msg.textContent = "Connecting to your RTX 5080...";
+    const GIST_ID = 'cc5f16d019388a6cfb805d347aad7909';
+    const API_URL = 'https://api.github.com/gists/' + GIST_ID;
+    const RAW_URL = 'https://gist.githubusercontent.com/redbanddev-creator/' + GIST_ID + '/raw/forge3d_endpoint.json';
+    async function fetchLiveUrl() {
       try {
-        const res = await fetch(BEACON + "?t=" + Date.now(), { cache: "no-store" });
-        const data = await res.json();
-        if (data && data.url && data.url.startsWith("https://")) {
-          window.location.replace(data.url);
-          return;
+        const r = await fetch(API_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) {
+          const g = await r.json();
+          const content = g.files && g.files['forge3d_endpoint.json'] && g.files['forge3d_endpoint.json'].content;
+          if (content) {
+            const j = JSON.parse(content);
+            if (j.url && j.url.startsWith('https://')) return j.url;
+          }
         }
-        throw new Error("No active URL");
+      } catch {}
+      const r2 = await fetch(RAW_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const j2 = await r2.json();
+      return j2.url;
+    }
+    async function connect() {
+      const msg = document.getElementById('msg');
+      const btn = document.getElementById('retryBtn');
+      btn.style.display = 'none';
+      msg.textContent = 'Syncing live RTX 5080 address...';
+      try {
+        const url = await fetchLiveUrl();
+        if (!url || !url.startsWith('https://')) throw new Error('No live tunnel URL found.');
+        msg.textContent = 'Opening Forge3D Studio...';
+        window.location.replace(url);
       } catch (e) {
-        msg.textContent = "Could not reach Forge3D. Make sure your laptop server is running.";
-        btn.style.display = "inline-block";
+        msg.textContent = 'Could not reach laptop. Make sure Forge3D Studio is running on your PC.';
+        btn.style.display = 'inline-block';
       }
     }
-    go();
+    connect();
   </script>
 </body>
 </html>
